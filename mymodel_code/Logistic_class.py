@@ -4,13 +4,14 @@ import numpy as np
 
 class Logistic_Regression:
   def __init__(self):
+    # Categorical columns ki mapping dictionary
     self.mappings = {}
     self.mean = None
     self.std = None
 
   # ---------------------------------------------- Train-Test Split -------------------------------------------
   def test_train_splits(self, data_x, data_y, train_size=0.8, random_state=42):
-    # Data shuffle karke train aur test me split karna
+    # Data shuffle karke split karenge taaki target balance rahe
     combined = pd.concat([data_x, data_y], axis=1)
     shuffled = combined.sample(frac=1, random_state=random_state).reset_index(drop=True)
 
@@ -27,12 +28,10 @@ class Logistic_Regression:
 
     return [x_train, x_test, y_train, y_test]
 
-
   # ---------------------------------------------- Find Categorical Columns -------------------------------------------
   def find_cat_cols(self, data):
     cat_cols = data.select_dtypes(include=['object', 'string']).columns
     return cat_cols.tolist()
-
 
   # ---------------------------------------------- Encoder -------------------------------------------
   def encoder(self, data, col_list=None):
@@ -53,17 +52,12 @@ class Logistic_Regression:
       if col in data.columns and (data[col].dtype == object or str(data[col].dtype).startswith('str')):
         data[col] = data[col].map(self.mappings[col])
 
-
   # ---------------------------------------------- Super Encoder -------------------------------------------
-  def datapreprocessing(self, data, target, categorical_columns=None):
+  def datapreprocessing(self, data, target):
     target_column = target
     num_cols = data.select_dtypes(include=['int', 'float']).columns.drop(target_column, errors='ignore')
     self.cat_cols = data.select_dtypes(include=['object', 'string']).columns.drop(target_column, errors='ignore')
-    # Cleveland jaise datasets mein categories numeric codes mein hoti hain.
-    if categorical_columns is not None:
-      self.cat_cols = pd.Index([col for col in categorical_columns if col in data.columns and col != target_column])
-      num_cols = num_cols.drop(self.cat_cols, errors='ignore')
-    
+
     data = data.dropna(subset=num_cols.tolist() + self.cat_cols.tolist() + [target_column])
 
     self.encoder(data)
@@ -73,28 +67,26 @@ class Logistic_Regression:
 
     return self.Data_X, Data_y
 
-
   # ---------------------------------------------- Fit (Batch Gradient Descent) -------------------------------------------
-  def fit(self, x_train, y_train, learning_rate=0.1, epochs=2000):
-    # Feature Scaling: (X - mean) / std
+  def fit(self, x_train, y_train, learning_rate=0.0001, epochs=5000):
+    # Feature scaling: every feature ko same scale par laate hain.
     self.mean = x_train.mean()
     self.std = x_train.std().replace(0, 1)
     X = (x_train - self.mean) / self.std
-
     X.insert(0, "intercept", 1)
 
     X = X.to_numpy(dtype=float)
     y = y_train.to_numpy(dtype=float)
 
-    # Initially coefficients = 0
+    # Shuru me weights = 0
     self.A_cap = np.zeros(X.shape[1])
 
     for i in range(epochs):
-      # Linear equation
+      # Linear combination: z = X @ w
       z = X @ self.A_cap
       z = np.clip(z, -250, 250)
 
-      # Sigmoid
+      # Sigmoid activation
       probability = 1 / (1 + np.exp(-z))
 
       # Error
@@ -108,12 +100,11 @@ class Logistic_Regression:
 
     print("\n\t\tModel Training Completed\n")
 
-
   # ---------------------------------------------- Predict -------------------------------------------
   def predict(self, new_input):
     new_input = new_input.copy()
 
-    # Agar input me text categories hain to encode karna
+    # Categorical columns mapping
     if self.mappings:
       for col in self.mappings:
         if col in new_input.columns and (new_input[col].dtype == object or str(new_input[col].dtype).startswith('str')):
@@ -121,7 +112,7 @@ class Logistic_Regression:
 
     new_input = new_input[self.Data_X.columns]
 
-    # Feature Scaling: Training data ke mean aur std se scale karna
+    # Prediction ke liye training data wala hi scale use karo.
     if self.mean is not None and self.std is not None:
       new_input = (new_input - self.mean) / self.std
 
@@ -133,7 +124,7 @@ class Logistic_Regression:
     z = X @ self.A_cap
     z = np.clip(z, -250, 250)
 
-    # Sigmoid function se probability nikalna
+    # Sigmoid function se probability
     self.estimated_probability = 1 / (1 + np.exp(-z))
 
     # Probability >= 0.5 to class 1, varna class 0
@@ -141,6 +132,13 @@ class Logistic_Regression:
 
     return prediction
 
+  # ---------------------------------------------- Predict Proba -------------------------------------------
+  def predict_proba(self, new_input):
+    _ = self.predict(new_input)
+    # returns 2D array [prob_0, prob_1]
+    p1 = self.estimated_probability
+    p0 = 1 - p1
+    return np.column_stack([p0, p1])
 
   # ---------------------------------------------- MSE -------------------------------------------
   def MSE(self, y_test, y_pred):

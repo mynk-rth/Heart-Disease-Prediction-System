@@ -1,69 +1,98 @@
-import numpy as np
 import pandas as pd
-from sklearn.model_selection import train_test_split
-from sklearn.compose import ColumnTransformer
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder
-from sklearn.impute import SimpleImputer
-from sklearn.metrics import accuracy_score
-from .Logistic_class import Logistic_Regression
+import numpy as np
+from Logistic_class import Logistic_Regression
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
 
-TARGET = "target"
-CATEGORICAL_COLUMNS = ['sex', 'cp', 'fbs', 'restecg', 'exang', 'slope', 'ca', 'thal']
-ZERO_AS_MISSING = []
+#---------------------------------------------- Data Fetching -------------------------------------------
+data = pd.read_csv(f"datasets/1988 – Cleveland Heart Disease Dataset.csv")
+# print(data)
+# print(data.columns)
 
-def train_model(data, selected_features):
-    if not selected_features:
-        raise ValueError("Select at least one feature.")
 
-    # Selected features ko original custom class ke preprocessing flow mein dena
-    X = data[selected_features].copy()
-    y = data[TARGET].copy()
-    for column in ZERO_AS_MISSING:
-        if column in X.columns:
-            X[column] = X[column].replace(0, np.nan)
+#---------------------------------------------- Model -------------------------------------------
+Model = Logistic_Regression()
 
-    categorical_columns = [col for col in selected_features if col in CATEGORICAL_COLUMNS]
-    numerical_columns = [col for col in selected_features if col not in categorical_columns]
-    transformers = []
-    if numerical_columns:
-        transformers.append(("num", Pipeline([
-            ("imputer", SimpleImputer(strategy="median"))
-        ]), numerical_columns))
-    if categorical_columns:
-        transformers.append(("cat", Pipeline([
-            ("imputer", SimpleImputer(strategy="most_frequent")),
-            ("encoder", OneHotEncoder(handle_unknown="ignore"))
-        ]), categorical_columns))
-    preprocessor = ColumnTransformer(transformers)
+Data_X, Data_Y = Model.datapreprocessing(data,"target")                            # Data , target_column(data_Y column)
 
-    # Categorical columns ko one-hot karke original Logistic_Regression class ko dena
-    transformed = preprocessor.fit_transform(X)
-    if hasattr(transformed, "toarray"):
-        transformed = transformed.toarray()
-    feature_names = preprocessor.get_feature_names_out()
-    prepared_data = pd.DataFrame(transformed, columns=feature_names)
-    prepared_data[TARGET] = y.reset_index(drop=True)
+x_train,x_test,y_train,y_test = Model.test_train_splits(Data_X,Data_Y,0.8)  
 
-    model = Logistic_Regression()
-    Data_X, Data_Y = model.datapreprocessing(prepared_data, TARGET)
-    x_train, x_test, y_train, y_test = model.test_train_splits(
-        Data_X, Data_Y, train_size=0.8, random_state=42
-    )
-    model.fit(x_train, y_train, learning_rate=0.0001, epochs=5000)
+Model.fit(x_train, y_train, learning_rate=0.1, epochs=2000)
 
-    train_predictions = model.predict(x_train)
-    test_predictions = model.predict(x_test)
+mydata = {
+    "age": 50,
+    "sex": 0,
+    "cp": 2,
+    "trestbps": 120,
+    "chol": 219,
+    "fbs": 0,
+    "restecg": 1,
+    "thalach": 158,
+    "exang": 0,
+    "oldpeak": 1.6,
+    "slope": 1,
+    "ca": 0,
+    "thal": 2
+}
+mydata = pd.DataFrame([mydata])
+print(mydata)
 
-    return {
-        "model": model,
-        "preprocessor": preprocessor,
-        "train_pred": train_predictions,
-        "test_pred": test_predictions,
-        "train_accuracy": accuracy_score(y_train, train_predictions),
-        "test_accuracy": accuracy_score(y_test, test_predictions),
-        "y_train": y_train,
-        "y_test": y_test,
-        "X_train": x_train,
-        "X_test": x_test
-    }
+new_prediction = Model.predict(mydata)
+
+print("New prediction : ", new_prediction)
+print("Probability : ", Model.estimated_probability.tolist())
+
+
+# ---------------------------------------------- Prediction -------------------------------------------
+
+y_pred = Model.predict(x_test)
+# print("Prediction of x_test : \n",y_pred)
+# print(type(y_pred))
+
+
+print("MSE : ",Model.MSE(y_test,y_pred))
+
+# SHOW ACTUAL VS PREDICTED
+
+result = pd.DataFrame({
+    "Actual": y_test,
+    "Predicted": y_pred
+})
+
+print("\nActual vs Predicted:")
+
+print(result.head(10))
+
+
+# ---------------------------------------------- Model Performance (sklearn) -------------------------------------------
+accuracy = accuracy_score(y_test, y_pred)
+
+# Dono print karne se pata chalta hai model overfit to nahi ho raha
+train_pred = Model.predict(x_train)
+train_acc = accuracy_score(y_train, train_pred)
+test_acc = accuracy_score(y_test, y_pred)
+
+
+conf_matrix = confusion_matrix(y_test, y_pred)
+class_report = classification_report(y_test, y_pred, zero_division=0)
+
+print("\n---------------- Model Performance ----------------")
+print(f"Accuracy Score : {accuracy * 100:.2f}%\n")
+
+print(f"Train Accuracy : {train_acc * 100:.2f}%")
+print(f"Test Accuracy  : {test_acc * 100:.2f}%")
+
+print("\nConfusion Matrix:")
+print(conf_matrix)
+print("\nClassification Report:")
+print(class_report)
+
+
+
+
+
+
+
+
+
+
+

@@ -1,66 +1,106 @@
-import numpy as np
+
 import pandas as pd
+import numpy as np
+
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 from sklearn.impute import SimpleImputer
-from sklearn.metrics import accuracy_score
+from sklearn.metrics import accuracy_score, confusion_matrix
 
-TARGET = "target"
-CATEGORICAL_COLUMNS = ['cp', 'restecg', 'slope', 'ca', 'thal']
-ZERO_AS_MISSING = []
+# Load dataset
+data = pd.read_csv("datasets/1988 – Cleveland Heart Disease Dataset.csv")
 
-def train_model(data, selected_features):
-    if not selected_features:
-        raise ValueError("Select at least one feature.")
-    X = data[selected_features].copy()
-    y = data[TARGET].copy()
+# Remove duplicate rows
+data = data.drop_duplicates()
 
-    for column in ZERO_AS_MISSING:
-        if column in X.columns:
-            X[column] = X[column].replace(0, np.nan)
+# Separate X and Y
+X = data.drop("target", axis=1)
+Y = data["target"]
 
-    categorical_columns = [col for col in selected_features if col in CATEGORICAL_COLUMNS]
-    numerical_columns = [col for col in selected_features if col not in categorical_columns]
+# Categorical columns
+cat_cols = ["cp", "restecg", "slope", "ca", "thal"]
 
-    numerical_pipeline = Pipeline([
-        ("imputer", SimpleImputer(strategy="median")),
-        ("scaler", StandardScaler())
-    ])
-    categorical_pipeline = Pipeline([
-        ("imputer", SimpleImputer(strategy="most_frequent")),
-        ("encoder", OneHotEncoder(handle_unknown="ignore"))
-    ])
+# Numerical columns
+num_cols = [col for col in X.columns if col not in cat_cols]
 
-    transformers = []
-    if numerical_columns:
-        transformers.append(("num", numerical_pipeline, numerical_columns))
-    if categorical_columns:
-        transformers.append(("cat", categorical_pipeline, categorical_columns))
+# Numerical preprocessing
+num_pipeline = Pipeline([
+    ("imputer", SimpleImputer(strategy="median")),
+    ("scaler", StandardScaler())
+])
 
-    preprocessor = ColumnTransformer(transformers)
-    x_train, x_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=42, stratify=y
-    )
-    model = Pipeline([
-        ("preprocessor", preprocessor),
-        ("classifier", LogisticRegression(max_iter=2000))
-    ])
-    model.fit(x_train, y_train)
-    train_pred = model.predict(x_train)
-    test_pred = model.predict(x_test)
+# Categorical preprocessing
+cat_pipeline = Pipeline([
+    ("imputer", SimpleImputer(strategy="most_frequent")),
+    ("encoder", OneHotEncoder(handle_unknown="ignore"))
+])
 
-    return {
-        "model": model,
-        "preprocessor": model.named_steps["preprocessor"],
-        "train_pred": train_pred,
-        "test_pred": test_pred,
-        "train_accuracy": accuracy_score(y_train, train_pred),
-        "test_accuracy": accuracy_score(y_test, test_pred),
-        "y_train": y_train,
-        "y_test": y_test,
-        "X_train": x_train,
-        "X_test": x_test
-    }
+# Combine preprocessing
+preprocessor = ColumnTransformer([
+    ("num", num_pipeline, num_cols),
+    ("cat", cat_pipeline, cat_cols)
+])
+
+# Train test split
+x_train, x_test, y_train, y_test = train_test_split(
+    X, Y, test_size=0.2,
+    random_state=42, stratify=Y
+)
+
+# Logistic Regression
+model = Pipeline([
+    ("preprocessor", preprocessor),
+    ("classifier", LogisticRegression(max_iter=2000))
+])
+
+model.fit(x_train, y_train)
+
+mydata = {
+    "age": 50,
+    "sex": 0,
+    "cp": 2,
+    "trestbps": 120,
+    "chol": 219,
+    "fbs": 0,
+    "restecg": 1,
+    "thalach": 158,
+    "exang": 0,
+    "oldpeak": 1.6,
+    "slope": 1,
+    "ca": 0,
+    "thal": 2
+}
+mydata = pd.DataFrame([mydata])
+print(mydata)
+
+new_prediction = model.predict(mydata)
+
+print("New prediction : ", new_prediction)
+print("Probability : ", model.predict_proba(mydata).tolist())
+
+
+# ---------------------------------------------- Prediction -------------------------------------------
+
+
+# Prediction
+y_pred = model.predict(x_test)
+
+print("Actual Values:")
+print(y_test.values)
+
+print("Predicted Values:")
+print(y_pred)
+
+# ---------------------------------------------- Model Performance (sklearn) -------------------------------------------
+print("\n---------------- Model Performance ----------------")
+# Accuracy
+accuracy = accuracy_score(y_test, y_pred)
+print("Accuracy:", accuracy * 100)
+
+# Confusion Matrix
+cm = confusion_matrix(y_test, y_pred)
+print("Confusion Matrix:")
+print(cm)
