@@ -1,9 +1,8 @@
-# Heart Disease Streamlit Dashboard
+# Heart Disease Prediction Model
 
 ## Run
-1. Extract the ZIP.
-2. Install dependencies: `pip install -r requirements.txt`
-3. Run: `streamlit run app.py`
+1. Install dependencies: `pip install -r requirements.txt`
+2. Run: `streamlit run app.py`
 
 ## Structure
 - `app.py`: dashboard navigation, selections and model dispatch.
@@ -15,8 +14,6 @@
 - `Logistic_class.py`: custom Logistic Regression implementation.
 - `datasets/`: both CSV datasets.
 
-The dashboard uses Streamlit's default theme. Light/Dark mode can be changed in Streamlit Settings.
-
 
 ## Original model implementations
 The Streamlit model pages now call the training functions in `mymodel_code/`:
@@ -25,4 +22,3 @@ The Streamlit model pages now call the training functions in `mymodel_code/`:
 - `heart_1988.py` and `heart_2021.py` — custom models using `Logistic_class.py`
 - The custom model wrappers use `datapreprocessing()`, `test_train_splits()`, `fit()`, and `predict()` from the original `Logistic_Regression` class.
 
-The Streamlit pages and sidebar behavior are retained. The default dataset remains the 2021 Combined dataset, and all features are selected initially and after switching datasets.
