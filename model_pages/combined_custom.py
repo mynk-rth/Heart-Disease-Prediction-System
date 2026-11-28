@@ -17,59 +17,302 @@ def train_model(data, selected_features):
     test_pred, train_pred = model.predict(x_test), model.predict(x_train)
     return {"model": model, "features": selected_features, "actual": y_test, "predicted": test_pred, "train_accuracy": accuracy_score(y_train, train_pred), "test_accuracy": accuracy_score(y_test, test_pred)}
 
+DATASET_NAME = "2021 Combined Heart Disease Dataset"
+MODEL_NAME = "Custom Logistic Regression"
+DATASET_INFO = {
+    "positive": "Heart Disease",
+    "negative": "No Heart Disease",
+    "source": "https://www.kaggle.com/datasets/fedesoriano/heart-failure-prediction",
+    "uci": None,
+    "description": "A combined dataset containing 918 patient records and 11 input features.",
+}
+FEATURE_DESCRIPTIONS = {
+    "Age": "Age of the patient in years.",
+    "Sex": "Recorded sex of the patient (M = male, F = female).",
+    "ChestPainType": "Chest pain category: TA (Typical Angina), ATA (Atypical Angina), NAP (Non-Anginal Pain), or ASY (Asymptomatic).",
+    "RestingBP": "Resting blood pressure measured in mm Hg.",
+    "Cholesterol": "Serum cholesterol level measured in mg/dL.",
+    "FastingBS": "Fasting blood sugar indicator: 1 means greater than 120 mg/dL; 0 means 120 mg/dL or lower.",
+    "RestingECG": "Resting electrocardiogram result: Normal, ST (ST-T wave abnormality), or LVH (left ventricular hypertrophy).",
+    "MaxHR": "Maximum heart rate achieved during the test.",
+    "ExerciseAngina": "Whether exercise induced angina (Y = yes, N = no).",
+    "Oldpeak": "ST depression induced by exercise relative to rest.",
+    "ST_Slope": "Slope of the peak exercise ST segment: Up, Flat, or Down.",
+}
+
 def show_overview(data, result):
+    target_col = TARGET
+
     st.title("Heart Disease Prediction")
-    st.caption("2021 Combined Dataset - Custom Logistic Regression")
-    for col, (name, value) in zip(st.columns(4), [("Records", len(data)), ("Features", len(data.columns)-1), ("Selected", len(result["features"])), ("Accuracy", f"{result['test_accuracy']:.2%}")]): col.metric(name, value)
-    st.subheader("Overview")
-    st.write("918 patient records and 11 clinical features. `HeartDisease`: 0 = No Heart Disease, 1 = Heart Disease.")
-    st.write("This is the custom Batch Gradient Descent Logistic Regression model. Features are standardized using the training mean and standard deviation.")
-    st.dataframe(pd.DataFrame({"Feature": result["features"], "Type": [str(data[c].dtype) for c in result["features"]], "Example": [", ".join(map(str, data[c].dropna().unique()[:5])) for c in result["features"]]}), hide_index=True, use_container_width=True)
+
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Total Records", f"{data.shape[0]:,}")
+    c2.metric("Total Columns", data.shape[1])
+    c3.metric("Input Features", len(data.columns) - 1)
+    c4.metric("Selected Features", len(result["features"]))
+
+    st.subheader("Selected Dataset")
+    st.write(DATASET_INFO["description"])
+    st.write(f"**Dataset:** {DATASET_NAME}")
+    st.write(f"**Target column:** `{target_col}`")
+    st.write(f"**Target meaning:** 0 = {DATASET_INFO['negative']} | 1 = {DATASET_INFO['positive']}")
+    st.write(f"**Selected model:** {MODEL_NAME}")
+    st.write(f"**Dataset source:** [Open Kaggle dataset]({DATASET_INFO['source']})")
+    if DATASET_INFO["uci"]:
+        st.write(f"**UCI Repository:** [Open UCI source]({DATASET_INFO['uci']})")
+
+    st.subheader("Dataset Overview")
+    st.write(
+        "This dataset contains 918 patient records and 11 input features, with "
+        "`HeartDisease` as the binary target column. It brings together commonly "
+        "used heart-disease records from five source datasets: Cleveland, Hungarian, "
+        "Switzerland, Long Beach VA, and Statlog (Heart). The version used in this "
+        "project contains 12 columns in total: 11 predictors and 1 target."
+    )
+    st.write(
+        "**What the data describes:** patient demographics, chest-pain type, "
+        "resting blood pressure, cholesterol, fasting blood sugar, resting ECG, "
+        "maximum heart rate, exercise-induced angina, ST depression, and ST-segment slope."
+    )
+    st.write(
+        "**Target variable — `HeartDisease`:** `1` indicates heart disease and "
+        "`0` indicates no heart disease in the dataset."
+    )
+    st.write(
+        "**Category values:** chest pain is recorded as TA, ATA, NAP, or ASY; "
+        "resting ECG as Normal, ST, or LVH; exercise angina as Y/N; and ST slope "
+        "as Up, Flat, or Down."
+    )
+
+    st.subheader("About the Project")
+    st.write(
+        "This project uses Logistic Regression to estimate whether a patient record "
+        "is associated with heart disease. It includes a custom Logistic Regression "
+        "implementation and a Scikit-learn implementation so their performance can "
+        "be evaluated and compared on the selected dataset and features."
+    )
+    st.info(
+        "This dashboard is intended for educational and machine-learning practice. "
+        "Its predictions are not a medical diagnosis or a substitute for advice from "
+        "a qualified healthcare professional."
+    )
+
+    st.subheader("Feature Information")
+    feature_table = pd.DataFrame({
+        "Column Name": data.columns,
+        "Data Type": [str(data[col].dtype) for col in data.columns],
+        "Description": [
+            "Target class: 0 = No Heart Disease, 1 = Heart Disease"
+            if col == target_col else FEATURE_DESCRIPTIONS.get(col, "Description not available.")
+            for col in data.columns
+        ],
+        "Example Values": [
+            ", ".join(map(str, data[col].dropna().unique()[:5].tolist()))
+            for col in data.columns
+        ]
+    })
+    st.dataframe(feature_table, use_container_width=True, hide_index=True)
+
 
 def show_explore(data, result):
     st.title("Explore the Data")
-    first, second, third = st.tabs(["Preview", "Distributions", "Relationships"])
-    with first:
+
+    target_col = TARGET
+    selected_features = result["features"]
+    c1, c2, c3,c4 = st.columns(4)
+    c1.metric("Rows", data.shape[0])
+    c2.metric("Columns", data.shape[1])
+    c3.metric("Duplicate Rows", int(data.duplicated().sum()))
+    c4.metric("Selected Features", len(result["features"]))
+
+    tab1, tab2, tab3 = st.tabs(["Dataset Details", "Distributions", "Relationships"])
+
+    with tab1:
+        st.subheader("Dataset Preview")
         st.dataframe(data.head(15), use_container_width=True)
-        st.dataframe(pd.DataFrame({"Data type": data.dtypes.astype(str), "Missing": data.isna().sum(), "Unique": data.nunique()}), use_container_width=True)
-        st.dataframe(data[result["features"]].describe(include="all").transpose(), use_container_width=True)
-    with second:
-        counts = data[TARGET].value_counts().sort_index().rename_axis("Target").reset_index(name="Records")
-        st.plotly_chart(px.bar(counts, x="Target", y="Records", color="Target", title="Target distribution"), use_container_width=True)
-        feature = st.selectbox("Choose a feature", result["features"], key="combined_custom_feature")
-        if feature in CATEGORICAL:
-            chart = px.bar(data.groupby([feature, TARGET]).size().reset_index(name="Records"), x=feature, y="Records", color=TARGET, barmode="group")
-        else: chart = px.histogram(data, x=feature, color=TARGET, marginal="box")
-        st.plotly_chart(chart, use_container_width=True)
-    with third:
-        numeric = data[result["features"] + [TARGET]].select_dtypes(include=np.number)
-        if numeric.shape[1] > 1: st.plotly_chart(px.imshow(numeric.corr(), text_auto=".2f", aspect="auto", color_continuous_scale="RdBu_r"), use_container_width=True)
+        st.subheader("Data Types and Missing Values")
+        details = pd.DataFrame({
+            "Data Type": data.dtypes.astype(str),
+            "Missing Values": data.isna().sum(),
+            "Unique Values": data.nunique()
+        })
+        st.dataframe(details, use_container_width=True)
+        st.subheader("Statistical Summary")
+        st.dataframe(data.describe(include="all").transpose(), use_container_width=True)
+
+    with tab2:
+        st.subheader("Target Distribution")
+        target_counts = data[target_col].value_counts().sort_index().rename_axis("Target").reset_index(name="Records")
+        target_counts["Class"] = target_counts["Target"].map({
+            0: "No Heart Disease", 1: "Heart Disease"
+        })
+        fig = px.bar(target_counts, x="Class", y="Records", color="Class", text="Records",
+                     title="Target Class Distribution")
+        st.plotly_chart(fig, use_container_width=True)
+
+        selected_for_plot = [col for col in selected_features if col in data.columns]
+        category_columns = [col for col in CATEGORICAL if col in selected_for_plot]
+        categorical_cols = [col for col in selected_for_plot if col in category_columns]
+        numeric_cols = [col for col in selected_for_plot if col not in category_columns
+                        and pd.api.types.is_numeric_dtype(data[col])]
+
+        if numeric_cols:
+            numeric_choice = st.selectbox("Choose a numerical feature", numeric_cols)
+            fig = px.histogram(data, x=numeric_choice, color=target_col, marginal="box",
+                               title=f"{numeric_choice} Distribution by Target")
+            st.plotly_chart(fig, use_container_width=True)
+
+        if categorical_cols:
+            cat_choice = st.selectbox("Choose a categorical feature", categorical_cols)
+            cat_data = data.groupby([cat_choice, target_col]).size().reset_index(name="Records")
+            fig = px.bar(cat_data, x=cat_choice, y="Records", color=target_col,
+                         barmode="group", title=f"{cat_choice} by Target")
+            st.plotly_chart(fig, use_container_width=True)
+
+        st.subheader("Feature-wise Comparison with Target")
+        if selected_for_plot:
+            compare_feature = st.selectbox(
+                "Select a feature to compare with target",
+                selected_for_plot,
+                key="target_compare_feature"
+            )
+            if compare_feature in category_columns:
+                compare_data = data.groupby(
+                    [compare_feature, target_col], dropna=False
+                ).size().reset_index(name="Records")
+                fig = px.bar(
+                    compare_data, x=compare_feature, y="Records",
+                    color=target_col, barmode="group",
+                    title=f"{compare_feature} vs Heart Disease"
+                )
+            else:
+                fig = px.box(
+                    data, x=target_col, y=compare_feature, color=target_col,
+                    title=f"{compare_feature} distribution by Heart Disease"
+                )
+            st.plotly_chart(fig, use_container_width=True)
+
+    with tab3:
+        st.subheader("Correlation Heatmap")
+        numeric_data = data[selected_features + [target_col]].select_dtypes(include=np.number)
+        if numeric_data.shape[1] >= 2:
+            corr = numeric_data.corr()
+            fig = px.imshow(corr, text_auto=".2f", aspect="auto",
+                            color_continuous_scale="RdBu_r", title="Numerical Feature Correlation")
+            st.plotly_chart(fig, use_container_width=True)
+        else:
+            st.info("There are not enough numerical columns for a correlation heatmap.")
+
 
 def show_performance(result):
     st.title("Model Performance")
-    actual, predicted = result["actual"], result["predicted"]
-    values = {"Accuracy": accuracy_score(actual, predicted), "Precision": precision_score(actual, predicted, zero_division=0), "Recall": recall_score(actual, predicted, zero_division=0), "F1-score": f1_score(actual, predicted, zero_division=0)}
-    for col, (name, value) in zip(st.columns(4), values.items()): col.metric(name, f"{value:.2%}")
-    st.plotly_chart(px.bar(pd.DataFrame({"Split": ["Training", "Testing"], "Accuracy": [result["train_accuracy"], result["test_accuracy"]]}), x="Split", y="Accuracy", text_auto=".2%", range_y=[0, 1]), use_container_width=True)
-    st.plotly_chart(px.imshow(confusion_matrix(actual, predicted), text_auto=True, x=["Predicted 0", "Predicted 1"], y=["Actual 0", "Actual 1"], title="Confusion Matrix"), use_container_width=True)
-    st.dataframe(pd.DataFrame(classification_report(actual, predicted, output_dict=True, zero_division=0)).transpose(), use_container_width=True)
+
+    y_test = result["actual"]
+    y_pred = result["predicted"]
+    metrics = {
+        "Accuracy": accuracy_score(y_test, y_pred),
+        "Precision": precision_score(y_test, y_pred, zero_division=0),
+        "Recall": recall_score(y_test, y_pred, zero_division=0),
+        "F1-score": f1_score(y_test, y_pred, zero_division=0)
+    }
+
+    cols = st.columns(4)
+    for col, (name, value) in zip(cols, metrics.items()):
+        col.metric(name, f"{value * 100:.2f}%")
+
+    st.subheader(f"{MODEL_NAME} – Detailed Performance")
+    train_acc = result["train_accuracy"]
+    test_acc = result["test_accuracy"]
+    fig = px.bar(
+        pd.DataFrame({"Split": ["Training", "Testing"], "Accuracy": [train_acc, test_acc]}),
+        x="Split", y="Accuracy", text_auto=".2%",
+        title="Training vs Testing Accuracy", range_y=[0, 1]
+    )
+    st.plotly_chart(fig, use_container_width=True)
+
+    cm = confusion_matrix(y_test, y_pred, labels=[0, 1])
+    fig = px.imshow(cm, text_auto=True, x=["Predicted 0", "Predicted 1"],
+                    y=["Actual 0", "Actual 1"], color_continuous_scale="Blues",
+                    title="Confusion Matrix")
+    st.plotly_chart(fig, use_container_width=True)
+
+    report = classification_report(y_test, y_pred, output_dict=True, zero_division=0)
+    report_df = pd.DataFrame(report).transpose()
+    st.subheader("Classification Report")
+    st.dataframe(report_df, use_container_width=True)
+
+    st.subheader("Actual vs Predicted")
+    result_table = pd.DataFrame({
+        "Actual": pd.Series(y_test).reset_index(drop=True),
+        "Predicted": pd.Series(np.asarray(y_pred))
+    })
+    st.dataframe(result_table.head(30), use_container_width=True, hide_index=True)
+
 
 def show_prediction(data, result):
     st.title("Make a Prediction")
+
+    selected_features = result["features"]
+    if not selected_features:
+        st.warning("Please select at least one input feature.")
+        return
+
+    st.info(f"Dataset: **{DATASET_NAME}** · Model: **{MODEL_NAME}** · Features: **{len(selected_features)}**")
+
     with st.form("combined_custom_form"):
-        values, columns = {}, st.columns(2)
-        for i, feature in enumerate(result["features"]):
+        values = {}
+        cols = st.columns(2)
+
+        for index, feature in enumerate(selected_features):
+            col = cols[index % 2]
             series = data[feature]
-            with columns[i % 2]:
-                if feature in CATEGORICAL: values[feature] = st.selectbox(feature, sorted(series.dropna().unique().tolist()))
-                elif pd.api.types.is_integer_dtype(series): values[feature] = st.number_input(feature, int(series.min()), int(series.max()), int(series.median()), step=1)
-                else: values[feature] = st.number_input(feature, float(series.min()), float(series.max()), float(series.median()), step=0.1)
-        submitted = st.form_submit_button("Predict", type="primary")
+            with col:
+                if feature in CATEGORICAL:
+                    options = sorted(series.dropna().unique().tolist())
+                    if not options:
+                        values[feature] = st.text_input(feature)
+                    else:
+                        values[feature] = st.selectbox(
+                            f"{feature}",
+                            options=options,
+                            format_func=lambda value: str(value)
+                        )
+                elif pd.api.types.is_integer_dtype(series):
+                    values[feature] = st.number_input(
+                        feature, min_value=int(series.min()), max_value=int(series.max()),
+                        value=int(series.median()), step=1
+                    )
+                else:
+                    values[feature] = st.number_input(
+                        feature, min_value=float(series.min()), max_value=float(series.max()),
+                        value=float(series.median()), step=0.1, format="%.2f"
+                    )
+
+        submitted = st.form_submit_button("Predict", type="primary", use_container_width=True)
+
     if submitted:
-        prediction = int(result["model"].predict(pd.DataFrame([values]))[0]); probability = float(result["model"].estimated_probability[0])
-        (st.error if prediction else st.success)("Prediction: Heart Disease" if prediction else "Prediction: No Heart Disease")
-        st.metric("Heart disease probability", f"{probability:.2%}")
-    st.warning("Educational project only; this is not a medical diagnosis.")
+        try:
+            prediction = int(result["model"].predict(pd.DataFrame([values]))[0])
+            probability = float(result["model"].estimated_probability[0])
+            st.divider()
+            if prediction:
+                st.error("Prediction: Heart Disease")
+            else:
+                st.success("Prediction: No Heart Disease")
+
+            c1, c2 = st.columns(2)
+            c1.metric("Predicted Class", prediction)
+            c2.metric("Estimated Heart Disease Probability", f"{probability * 100:.2f}%")
+            st.progress(min(max(probability, 0.0), 1.0))
+            st.caption("Educational project only. This prediction is not a medical diagnosis.")
+        except Exception as error:
+            st.error(f"Prediction could not be completed: {error}")
+
+    st.warning(
+        "Medical disclaimer: This application is an educational Machine Learning project. "
+        "Its result is not a medical diagnosis or a substitute for a doctor's advice."
+    )
+
 
 def render(data, selected_features, section):
     result = train_model(data, selected_features)

@@ -25,18 +25,21 @@ def choose_page(dataset_name, model_name):
     return cleveland_sklearn if model_name.startswith("Scikit") else cleveland_custom
 
 with st.sidebar:
-    # st.title("Heart Disease")
+    # st.title("❤️ Heart Disease")
     section = option_menu("Navigation", ["Overview", "Explore the Data", "Model Performance", "Make a Prediction"], icons=["house-door", "bar-chart-line", "speedometer2", "activity"], default_index=0)
     st.divider()
+    # st.subheader("Dataset Selection")
     dataset_name = st.selectbox("Select Dataset", list(DATASETS))
     data = load_dataset(dataset_name)
     target = DATASETS[dataset_name]["target"]
-    selected_features = st.multiselect("Choose input columns", [col for col in data.columns if col != target], default=[col for col in data.columns if col != target])
+    available_features = [col for col in data.columns if col != target]
+    selected_features = st.multiselect("Select Features", available_features, default=available_features)
+    if not selected_features:
+        st.warning("Please select at least one feature for prediction and model training.")
+        st.stop()
+    st.caption(f"{len(selected_features)} of {len(available_features)} features selected")
     st.divider()
+    # st.subheader("Model Selection")
     model_name = st.selectbox("Select Model", ["Scikit-learn Logistic Regression", "Custom Logistic Regression"])
-
-if not selected_features:
-    st.warning("Please select at least one input feature.")
-    st.stop()
 
 choose_page(dataset_name, model_name).render(data, selected_features, section)
