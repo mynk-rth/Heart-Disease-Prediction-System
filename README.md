@@ -13,10 +13,6 @@ A Streamlit dashboard for exploring two heart-disease datasets and comparing cus
 
 > **Medical disclaimer:** This project is for education and machine-learning practice only. Its predictions are not a medical diagnosis and must not replace advice from a qualified healthcare professional.
 
-## Requirements
-
-- Python 3.10 or newer
-- Packages listed in [`requirements.txt`](requirements.txt)
 
 ## Installation and running
 
