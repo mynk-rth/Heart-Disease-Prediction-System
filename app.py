@@ -5,7 +5,7 @@ import streamlit as st
 from streamlit_option_menu import option_menu
 from model_pages import cleveland_custom, cleveland_sklearn, combined_custom, combined_sklearn
 
-st.set_page_config(page_title="Heart Disease Prediction", page_icon="Heart", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="Heart Disease Prediction System", page_icon="Heart", layout="wide", initial_sidebar_state="expanded")
 BASE_DIR = Path(__file__).resolve().parent
 DATASETS = {
     "2021 Combined Heart Disease Dataset": {"keyword": "Combined", "target": "HeartDisease"},
@@ -25,7 +25,7 @@ def choose_page(dataset_name, model_name):
     return cleveland_sklearn if model_name.startswith("Scikit") else cleveland_custom
 
 with st.sidebar:
-    st.title("Heart Disease")
+    # st.title("Heart Disease")
     section = option_menu("Navigation", ["Overview", "Explore the Data", "Model Performance", "Make a Prediction"], icons=["house-door", "bar-chart-line", "speedometer2", "activity"], default_index=0)
     st.divider()
     dataset_name = st.selectbox("Select Dataset", list(DATASETS))
