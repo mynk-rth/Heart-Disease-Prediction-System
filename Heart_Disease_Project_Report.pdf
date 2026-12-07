@@ -1,0 +1,235 @@
+%PDF-1.4
+%????
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [ 3 0 R 5 0 R 7 0 R ] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> /F2 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 2840 >>
+stream
+BT
+/F2 18 Tf
+55 790 Td
+(Heart Disease Prediction System - Project Report) Tj
+/F1 10 Tf
+0 -28 Td
+(HEART DISEASE PREDICTION SYSTEM) Tj
+0 -16 Td
+(Project Report - Custom and Scikit-learn Logistic Regression Dashboard) Tj
+0 -16 Td
+() Tj
+0 -16 Td
+(1. PROJECT OVERVIEW) Tj
+0 -16 Td
+(The Heart Disease Prediction System is an interactive Streamlit machine-learning dashboard.) Tj
+0 -16 Td
+(It lets the user select a dataset, select input features, choose a Logistic Regression model,) Tj
+0 -16 Td
+(explore the data, review evaluation metrics, and make an educational prediction.) Tj
+0 -16 Td
+() Tj
+0 -16 Td
+(Datasets:) Tj
+0 -16 Td
+(- 2021 Combined Heart Disease Dataset: 918 records, 11 features, target HeartDisease.) Tj
+0 -16 Td
+(- 1988 Cleveland Heart Disease Dataset: 303 records, 13 features, target target.) Tj
+0 -16 Td
+(For both datasets, 0 means no heart disease and 1 means heart disease.) Tj
+0 -16 Td
+() Tj
+0 -16 Td
+(2. SYSTEM ARCHITECTURE AND FLOW) Tj
+0 -16 Td
+(User selects Dataset + Features + Model in the Streamlit sidebar.) Tj
+0 -16 Td
+(app.py loads the requested CSV and routes the user to one selected model page.) Tj
+0 -16 Td
+(The selected model page trains the requested model and shows Overview, Explore the Data,) Tj
+0 -16 Td
+(Model Performance, and Make a Prediction sections.) Tj
+0 -16 Td
+() Tj
+0 -16 Td
+(Files used:) Tj
+0 -16 Td
+(- app.py: dataset/model selection and page routing.) Tj
+0 -16 Td
+(- model_pages/combined_custom.py: complete 2021 Combined custom-model page.) Tj
+0 -16 Td
+(- model_pages/combined_sklearn.py: complete 2021 Combined Scikit-learn page.) Tj
+0 -16 Td
+(- model_pages/cleveland_custom.py: complete Cleveland custom-model page.) Tj
+0 -16 Td
+(- model_pages/cleveland_sklearn.py: complete Cleveland Scikit-learn page.) Tj
+0 -16 Td
+(- mymodel_code/Logistic_class.py: custom encoding, scaling, gradient descent, and prediction.) Tj
+0 -16 Td
+() Tj
+0 -16 Td
+(3. HARDEST PARTS AND THEIR SOLUTIONS) Tj
+0 -16 Td
+(Challenge 1 - Unequal feature scales:) Tj
+0 -16 Td
+(Cholesterol and blood pressure have much larger numeric ranges than binary values such as sex) Tj
+0 -16 Td
+(and fasting blood sugar. The large features dominated Batch Gradient Descent.) Tj
+0 -16 Td
+(Solution: feature standardization was added before custom-model training.) Tj
+0 -16 Td
+(Formula: X_scaled = \(X - training_mean\) / training_standard_deviation.) Tj
+0 -16 Td
+() Tj
+0 -16 Td
+(Challenge 2 - Correct preprocessing for user predictions:) Tj
+0 -16 Td
+(New input must use the same category mappings and scaling values as the training data.) Tj
+0 -16 Td
+(Solution: the custom model stores category mappings, training mean, and training standard) Tj
+0 -16 Td
+(deviation. The same values are applied to test data and to prediction-form input.) Tj
+0 -16 Td
+() Tj
+0 -16 Td
+(Challenge 3 - Two datasets with different schemas:) Tj
+0 -16 Td
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> /F2 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 2946 >>
+stream
+BT
+/F2 18 Tf
+55 790 Td
+(Heart Disease Prediction System - Project Report) Tj
+/F1 10 Tf
+0 -28 Td
+(The target names, feature names, and categorical formats differ between Combined and Cleveland.) Tj
+0 -16 Td
+(Solution: each dataset-model combination has its own full page implementation and category list.) Tj
+0 -16 Td
+() Tj
+0 -16 Td
+(Challenge 4 - Reliable evaluation:) Tj
+0 -16 Td
+(Accuracy alone does not explain false positives and false negatives.) Tj
+0 -16 Td
+(Solution: the dashboard includes precision, recall, F1-score, train/test accuracy, confusion) Tj
+0 -16 Td
+(matrix, classification report, comparison table, charts, and actual-vs-predicted values.) Tj
+0 -16 Td
+() Tj
+0 -16 Td
+(4. CUSTOM LOGISTIC REGRESSION IMPLEMENTATION) Tj
+0 -16 Td
+(1. Detect and encode categorical columns.) Tj
+0 -16 Td
+(2. Remove incomplete records in the custom pipeline.) Tj
+0 -16 Td
+(3. Split data into training and testing records.) Tj
+0 -16 Td
+(4. Scale features using training data only.) Tj
+0 -16 Td
+(5. Run Batch Gradient Descent: sigmoid probability, gradient calculation, weight update.) Tj
+0 -16 Td
+(6. Predict heart disease when probability is greater than or equal to 0.5.) Tj
+0 -16 Td
+() Tj
+0 -16 Td
+(The improved custom configuration uses learning_rate = 0.1 and epochs = 2000 after scaling.) Tj
+0 -16 Td
+(This improved convergence compared with unscaled features and a very small learning rate.) Tj
+0 -16 Td
+() Tj
+0 -16 Td
+(5. SCIKIT-LEARN IMPLEMENTATION) Tj
+0 -16 Td
+(Numerical columns use median imputation and StandardScaler.) Tj
+0 -16 Td
+(Categorical columns use most-frequent imputation and OneHotEncoder\(handle_unknown=ignore\).) Tj
+0 -16 Td
+(The model uses LogisticRegression\(max_iter=2000\) and a stratified train/test split.) Tj
+0 -16 Td
+() Tj
+0 -16 Td
+(6. DASHBOARD IMPLEMENTATION) Tj
+0 -16 Td
+(Overview: dataset facts, selected model, target meaning, source links, and feature information.) Tj
+0 -16 Td
+(Explore the Data: record counts, preview, missing values, summary, distributions, and correlation.) Tj
+0 -16 Td
+(Model Performance: metrics, charts, confusion matrix, classification report, comparison, values.) Tj
+0 -16 Td
+(Make a Prediction: dynamic two-column form, model probability, predicted class, and progress bar.) Tj
+0 -16 Td
+() Tj
+0 -16 Td
+(7. OBSERVED TEST ACCURACY) Tj
+0 -16 Td
+(2021 Combined - Custom Logistic Regression: 85.33%.) Tj
+0 -16 Td
+(2021 Combined - Scikit-learn Logistic Regression: 88.59%.) Tj
+0 -16 Td
+(1988 Cleveland - Custom Logistic Regression: 86.89%.) Tj
+0 -16 Td
+(1988 Cleveland - Scikit-learn Logistic Regression: 85.25%.) Tj
+0 -16 Td
+() Tj
+0 -16 Td
+(8. CONCLUSION) Tj
+0 -16 Td
+(This project demonstrates an end-to-end ML workflow: data selection, preprocessing, custom model) Tj
+0 -16 Td
+(implementation, model comparison, visual evaluation, and interactive prediction. Feature scaling) Tj
+0 -16 Td
+(was the key technical improvement for the custom Batch Gradient Descent model.) Tj
+0 -16 Td
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> /F2 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 282 >>
+stream
+BT
+/F2 18 Tf
+55 790 Td
+(Heart Disease Prediction System - Project Report) Tj
+/F1 10 Tf
+0 -28 Td
+() Tj
+0 -16 Td
+(Disclaimer: This project is for education only. Model output is not a medical diagnosis and does) Tj
+0 -16 Td
+(not replace professional healthcare advice.) Tj
+0 -16 Td
+ET
+endstream
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000135 00000 n 
+0000000374 00000 n 
+0000003266 00000 n 
+0000003505 00000 n 
+0000006503 00000 n 
+0000006742 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R >>
+startxref
+7075
+%%EOF
